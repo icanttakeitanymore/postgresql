@@ -1,0 +1,93 @@
+scope: <%= @scope %>
+namespace: <%= @namespace %>
+name: <%= node[:fqdn] %>
+
+restapi:
+  listen: 0.0.0.0:<%= @restapi_port %>
+  connect_address: <%= node['fqdn'] %>:<%= @restapi_port %>
+  certfile: /etc/patroni/cert.pem
+  keyfile: /etc/patroni/key.pem
+  cafile: /etc/patroni/ca.pem
+  verify_client: required
+
+ctl:
+  certfile: /etc/patroni/cert.pem
+  keyfile: /etc/patroni/key.pem
+  cacert: /etc/patroni/ca.pem
+
+etcd3:
+  hosts: <%= @etcd_hosts %>
+  protocol: <%= @etcd_protocol %>
+  cacert: <%= @etcd_cacert %>
+  cert: <%= @etcd_cert %>
+  key: <%= @etcd_key %>
+
+postgresql:
+  listen: 0.0.0.0:<%= @postgres_port %>
+  connect_address: <%= @ipaddress %>:<%= @postgres_port %>
+  data_dir: <%= @data_directory %>
+  bin_dir: /usr/lib/postgresql/<%= @pg_version %>/bin
+  callbacks:
+    on_role_change: >
+      patroni_barman
+        --api-url <%= node['patroni']['barman_api'] %>
+        --cert-file /etc/patroni/cert.pem
+        --key-file /etc/patroni/key.pem
+        --log-file /var/log/postgresql/patroni_barman.log
+        config-switch
+        --barman-server <%= @scope %>
+        --barman-model <%= @scope %>:<%= node[:fqdn].split('.')[0] %>
+        --switch-when promoted
+  authentication:
+    replication:
+      username: <%= @replication_username %>
+      sslcert: <%= @replication_ssl_cert_file %>
+      sslkey: <%= @replication_ssl_key_file %>
+      sslrootcert: <%= @ssl_ca_file %>
+      sslmode: verify-full
+    superuser:
+      username: patroni
+      sslcert: /etc/patroni/cert.pem
+      sslkey: /etc/patroni/key.pem
+      sslrootcert: /etc/patroni/ca.pem
+      sslmode: verify-full
+  parameters:
+    data_directory: <%= @data_directory %>
+<% @postgresql_parameters.each do |key, value| -%>
+    <%= key %>: <%= value.is_a?(String) ? value.inspect : value %>
+<% end -%>
+    ssl_cert_file: <%= @ssl_cert_file %>
+    ssl_key_file: <%= @ssl_key_file %>
+    ssl_ca_file: <%= @ssl_ca_file %>
+    external_pid_file: <%= @external_pid_file %>
+    hba_file: <%= @hba_file %>
+    ident_file: <%= @ident_file %>
+bootstrap:
+  dcs:
+    ttl: 60
+    loop_wait: 10
+    retry_timeout: 30
+    maximum_lag_on_failover: -1
+  postgresql:
+    use_pg_rewind: true
+    use_slots: true
+    data_dir: <%= @data_directory %>
+    bin_dir: /usr/lib/postgresql/<%= @pg_version %>/bin
+    authentication:
+      replication:
+        username: <%= @replication_username %>
+      superuser:
+        username: patroni
+    parameters:
+<% @bootstrap_parameters.each do |key, value| -%>
+      <%= key %>: <%= value.is_a?(String) ? value.inspect : value %>
+<% end -%>
+      ssl_cert_file: <%= @ssl_cert_file %>
+      ssl_key_file: <%= @ssl_key_file %>
+      ssl_ca_file: <%= @ssl_ca_file %>
+      external_pid_file: <%= @external_pid_file %>
+      hba_file: <%= @hba_file %>
+      ident_file: <%= @ident_file %>
+  initdb:
+  - encoding: UTF8
+  - data-checksums
