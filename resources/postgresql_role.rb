@@ -30,6 +30,15 @@ action :create do
     end
   end
 
+  if !database_exists?(new_resource.username) && new_resource.createdb
+    converge_by("create database for #{new_resource.username}") do
+      create_database(
+        new_resource.username,
+        new_resource.username,
+      )
+    end
+  end
+
   current = current_roles(new_resource.username)
 
   (new_resource.roles.to_set - current.to_set).each do |role|

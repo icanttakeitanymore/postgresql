@@ -138,7 +138,7 @@ base_conf_path = "/etc/postgresql/#{postgresql_version}/main/postgresql.base.con
 
 file conf_path do
   action :delete
-  only_if { ::File.file?(conf_path) }
+  only_if { ::File.exist?(conf_path) && !::File.symlink?(conf_path) }
 end
 
 link conf_path do

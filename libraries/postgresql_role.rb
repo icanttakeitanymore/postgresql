@@ -10,6 +10,18 @@ module PostgresqlRole
       !result.strip.empty?
     end
 
+    def database_exists?(database)
+      query = "SELECT 1 FROM pg_database WHERE datname='#{database}';"
+      result = postgresql_psql_execute(query)
+      !result.strip.empty?
+    end
+
+    def create_database(username, database)
+      database = username if database.nil?
+      query = "CREATE DATABASE #{database} OWNER #{username};"
+      postgresql_psql_execute(query)
+    end
+
     def current_roles(username)
       query = "SELECT b.rolname
       FROM pg_catalog.pg_auth_members m
