@@ -20,7 +20,7 @@ bao_pki_cert 'postgresql' do
   issuing_ca postgresql_ssl_ca_file
   cn node['fqdn']
   alt_names "#{node['postgresql']['main_hostname']},localhost"
-  ip_sans "#{node['ipaddress']},127.0.0.1"
+  ip_sans "#{node['ipaddress']},127.0.0.1,#{node['postgresql']['vip_address']}"
   mount node['postgresql']['pki']['mount']
   chain true
   mode '0600'
