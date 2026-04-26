@@ -10,7 +10,7 @@ bao_pki_cert 'patroni' do
   certificate "/etc/patroni/cert.pem"
   private_key "/etc/patroni/key.pem"
   alt_names "#{node['fqdn']},#{node['postgresql']['main_hostname']},localhost"
-  ip_sans "#{node['ipaddress']},127.0.0.1"
+  ip_sans "#{node['ipaddress']},127.0.0.1,#{node['postgresql']['vip_address']}"
   notifies :reload, "service[#{svc}]", :delayed
 end
 
